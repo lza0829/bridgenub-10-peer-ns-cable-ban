@@ -113,6 +113,14 @@ button {
 button.主 { background: var(--洋红); border-color: var(--洋红); color: #fff; }
 button.次主 { background: var(--冰深); border-color: var(--冰深); color: #fff; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+a.钮 {
+  font: inherit; border: 1px solid var(--线); background: #fff; color: var(--墨);
+  border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: 600;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px;
+}
+a.钮.次主 { background: var(--冰深); border-color: var(--冰深); color: #fff; }
+a.钮:hover { border-color: var(--冰深); }
 .格 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .格 .项 {
   background: linear-gradient(180deg, #f4f8fc, #eef3f9);
@@ -136,4 +144,123 @@ th { background: #eef3f9; color: var(--次); font-weight: 600; }
   .坞导 { flex-direction: row; overflow-x: auto; }
   .坞导 a { border-right: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
   .坞导 a.亮 { border-bottom-color: var(--洋红); }
+}
+
+/* ===== 邻域挂缆禁串窗 ===== */
+:root {
+  --绿: #1a7a4c;
+  --绿底: #e4f4ec;
+  --红: #b3261e;
+  --红底: #fbe7e5;
+  --留: #8a6d1d;
+  --留底: #f7efd8;
+}
+.邻串页 h3 { margin: 22px 0 8px; font-size: 15px; font-family: Syne, sans-serif; letter-spacing: 0.04em; }
+.邻串页 code { background: #eef3f9; border: 1px solid var(--线); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+.计数签 {
+  font-size: 13px; color: var(--次); background: #eef3f9; border: 1px solid var(--线);
+  border-radius: 999px; padding: 7px 14px; font-weight: 600;
+}
+.计数签 b { color: var(--冰深); font-size: 15px; }
+.讯 { color: var(--绿); font-weight: 600; font-size: 13px; }
+
+/* 只读域前缀徽：无 +/- 控件 */
+.域徽 {
+  display: inline-block; min-width: 3.4em; text-align: center;
+  background: linear-gradient(180deg, #e7f0fb, #dce9f7);
+  border: 1px solid #b9cde6; color: #1d4e7a;
+  border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700;
+  white-space: nowrap; user-select: none; cursor: default;
+}
+
+/* 状态灯 */
+.灯 {
+  display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.18); vertical-align: middle; flex: none;
+}
+.灯绿 { background: radial-gradient(circle at 35% 30%, #7ee2a8, var(--绿) 70%); box-shadow: 0 0 8px rgba(26,122,76,0.65); }
+.灯红 { background: radial-gradient(circle at 35% 30%, #ff9a92, var(--红) 70%); box-shadow: 0 0 8px rgba(179,38,30,0.6); }
+.灯留 { background: radial-gradient(circle at 35% 30%, #f0d98c, var(--留) 70%); box-shadow: 0 0 8px rgba(138,109,29,0.55); }
+.灯钮 {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent;
+  padding: 2px 6px; font-weight: 700; color: var(--绿); text-decoration: underline;
+}
+.灯钮 .灯 { width: 18px; height: 18px; }
+.灯字 { font-size: 12px; }
+
+/* 挂缆控制台 */
+.挂控 {
+  border: 2px solid #243044; border-radius: 12px; padding: 16px;
+  background: linear-gradient(180deg, #f7faff, #eef3fa); margin: 14px 0 6px;
+}
+.挂控行 { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+.字段 { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--次); flex: 1 1 320px; }
+.字段.inline { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; }
+.字段 input, .字段 select, .护照控 select, .钮行 select {
+  font: inherit; font-size: 14px; color: var(--墨);
+  border: 1px solid var(--线); border-radius: 8px; padding: 9px 10px; background: #fff; min-width: 0;
+}
+.字段 input:focus, .字段 select:focus, .护照控 select:focus { outline: 2px solid rgba(42,143,176,0.35); border-color: var(--冰深); }
+.口字段 { flex: 1 1 260px; }
+.双钮行 { margin-bottom: 0; }
+button.绿钮 { background: var(--绿); border-color: var(--绿); color: #fff; font-size: 15px; padding: 11px 20px; flex: 1 1 280px; }
+button.绿钮:hover:not(:disabled) { background: #15633e; }
+button.红钮 { background: var(--红); border-color: var(--红); color: #fff; font-size: 15px; padding: 11px 20px; flex: 1 1 280px; }
+button.红钮:hover:not(:disabled) { background: #8f1d17; }
+button.清残钮 { background: var(--绿底); border-color: var(--绿); color: var(--绿); }
+.下载钮, a.钮, .链接钮 { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* 结果面板：失败闭红 / 绿可点验 / 留料琥珀 */
+.挂果 {
+  display: flex; align-items: center; gap: 12px; margin-top: 14px;
+  border-radius: 10px; padding: 12px 14px; border: 1.5px solid;
+}
+.挂果 .灯 { width: 22px; height: 22px; }
+.挂果文 { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.挂果文 b { font-size: 15px; }
+.果绿 { background: var(--绿底); border-color: var(--绿); color: #145c38; }
+.果红 { background: var(--红底); border-color: var(--红); color: #7d1d17; }
+.果留 { background: var(--留底); border-color: var(--留); color: #6b5316; }
+.错码签 {
+  display: inline-block; background: var(--红); color: #fff; border-radius: 5px;
+  padding: 1px 8px; font-size: 12px; font-weight: 800; width: fit-content;
+}
+.挂果 .错码签 { align-self: flex-start; }
+.挂果消息 { font-size: 13px; font-weight: 600; word-break: break-all; }
+.护照核回 { font-size: 12px; }
+.小点验 { padding: 5px 12px; font-size: 13px; white-space: nowrap; color: var(--冰深); border-color: var(--冰深); }
+.点验盒 {
+  display: flex; align-items: center; gap: 12px; margin-top: 10px;
+  border-radius: 10px; padding: 10px 14px; border: 1.5px solid;
+  font-size: 13px; flex-wrap: wrap;
+}
+.点验盒 > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 240px; }
+.点验盒 .灯 { width: 18px; height: 18px; }
+
+.护照控 { border: 1px dashed #9fb4d0; border-radius: 12px; padding: 14px 16px; margin-top: 16px; background: #f6f9fd; }
+.护照控 h3 { margin-top: 0; }
+.提示 { font-size: 12px; color: var(--次); margin: 8px 0 0; }
+.护照格 { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+.护照号只读 { color: #1d4e7a; font-weight: 700; }
+.选中行 { background: #eaf3fc !important; }
+.残照行 { background: #fdf3e3; }
+.抽照行 { background: #f1f1f3; color: var(--次); }
+.串单险行 { background: var(--红底); }
+.详情格 { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 料袋卡片 */
+.料袋格 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.料袋卡 {
+  border: 1px solid var(--线); border-radius: 12px; padding: 12px 14px;
+  background: linear-gradient(180deg, #fbfcfe, #f2f6fb);
+}
+.料袋卡 h4 { margin: 0 0 8px; font-size: 14px; word-break: break-all; }
+.料袋卡 ul { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.料袋卡 li { font-size: 12px; line-height: 1.5; border-bottom: 1px dashed var(--线); padding-bottom: 6px; word-break: break-all; }
+.料袋卡 code { font-size: 11px; }
+
+@media (max-width: 860px) {
+  .挂控行 { flex-direction: column; }
+  .双钮行 button { flex-basis: 100%; }
+  .点验盒 { flex-direction: column; align-items: flex-start; }
 }

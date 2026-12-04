@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException
+import json
+
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 邻域挂缆禁串 as 邻串
 
 api = APIRouter()
 
@@ -52,9 +54,10 @@ def 列对():
 @api.get("/桥盘台")
 def 列桥():
     c = 连接()
-    rows = [行(r) for r in c.execute("SELECT * FROM 桥盘台 ORDER BY 建时 DESC").fetchall()]
-    c.close()
-    return rows
+    try:
+        return 邻串.桥盘台视图(c)
+    finally:
+        c.close()
 
 
 @api.get("/挂缆单")
@@ -185,3 +188,150 @@ def 一试(body: 试体):
         raise HTTPException(400, str(e)) from e
     finally:
         c.close()
+
+
+# ================= 邻域挂缆禁串（域护照单通道） =================
+
+@api.get("/邻域挂缆/常量")
+def 邻串常量():
+    return 邻串.常量()
+
+
+@api.get("/邻域挂缆/盘面")
+def 邻串盘面():
+    c = 连接()
+    try:
+        return 邻串.盘面(c)
+    finally:
+        c.close()
+
+
+@api.post("/邻域挂缆/布场")
+def 邻串布场():
+    c = 连接()
+    try:
+        return 邻串.布场(c)
+    finally:
+        c.close()
+
+
+class 签照体(BaseModel):
+    域号: str = ""
+    桥号: str = ""
+    持道: str = "列"
+
+
+@api.post("/邻域挂缆/签发域照")
+def 邻串签照(body: 签照体):
+    c = 连接()
+    try:
+        return 邻串.签发域照(c, body.域号, body.桥号, body.持道)
+    finally:
+        c.close()
+
+
+class 抽照体(BaseModel):
+    护照号: str = ""
+
+
+@api.post("/邻域挂缆/抽域照")
+def 邻串抽照(body: 抽照体):
+    c = 连接()
+    try:
+        return 邻串.抽域照(c, body.护照号)
+    finally:
+        c.close()
+
+
+class 半截照体(BaseModel):
+    域号: str = ""
+    桥号: str = ""
+    入列: bool = False
+
+
+@api.post("/邻域挂缆/造半截照")
+def 邻串造半截(body: 半截照体):
+    c = 连接()
+    try:
+        return 邻串.造半截照(c, body.域号, body.桥号, body.入列)
+    finally:
+        c.close()
+
+
+@api.post("/邻域挂缆/清残")
+def 邻串清残():
+    c = 连接()
+    try:
+        return 邻串.清残(c)
+    finally:
+        c.close()
+
+
+class 挂串体(BaseModel):
+    桥号: str = ""
+    口名: str = ""
+    护照号: str = ""
+
+
+@api.post("/邻域挂缆/本域挂")
+def 邻串本域挂(body: 挂串体):
+    c = 连接()
+    try:
+        return 邻串.本域挂(c, body.桥号, body.口名, body.护照号)
+    finally:
+        c.close()
+
+
+@api.post("/邻域挂缆/邻域挂")
+def 邻串邻域挂(body: 挂串体):
+    c = 连接()
+    try:
+        return 邻串.邻域挂(c, body.桥号, body.口名, body.护照号)
+    finally:
+        c.close()
+
+
+@api.get("/邻域挂缆/点验")
+def 邻串点验(缆号: str = ""):
+    c = 连接()
+    try:
+        return 邻串.点验(c, 缆号)
+    finally:
+        c.close()
+
+
+@api.get("/邻串日志")
+def 邻串日志(域号: str = ""):
+    c = 连接()
+    try:
+        return {"键": 邻串.邻串日志键, "域号": 域号, "行": 邻串.读日志(c, 域号)}
+    finally:
+        c.close()
+
+
+@api.get("/邻串日志/下载")
+def 邻串日志下载(域号: str = ""):
+    c = 连接()
+    try:
+        行 = 邻串.读日志(c, 域号)
+    finally:
+        c.close()
+    载荷 = {"键": 邻串.邻串日志键, "域号": 域号, "行数": len(行), "行": 行}
+    from urllib.parse import quote
+
+    域段 = quote(域号 or "all", safe="")
+    return Response(
+        content=json.dumps(载荷, ensure_ascii=False, indent=2),
+        media_type="application/json; charset=utf-8",
+        headers={
+            "Content-Disposition": (
+                "attachment; filename=\"foreign-ns-cable.json\"; "
+                f"filename*=UTF-8''foreign-ns-cable-{域段}.json"
+            )
+        },
+    )
+
+
+@api.get("/料袋/{bag}")
+def 料袋列表(bag: str, 域号: str = ""):
+    return {"袋": bag, "域号": 域号, "记录": 邻串.读料袋(bag, 域号)}

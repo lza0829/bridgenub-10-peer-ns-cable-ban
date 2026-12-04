@@ -69,8 +69,48 @@ CREATE TABLE IF NOT EXISTS 空桩 (
   说明 TEXT NOT NULL DEFAULT '',
   态 TEXT NOT NULL DEFAULT '空'
 );
+CREATE TABLE IF NOT EXISTS 域护照 (
+  护照号 TEXT PRIMARY KEY,
+  域号 TEXT NOT NULL,
+  桥号 TEXT NOT NULL,
+  持道 TEXT NOT NULL DEFAULT '列',
+  缆号 TEXT NOT NULL DEFAULT '',
+  态 TEXT NOT NULL DEFAULT '发',
+  程段 TEXT NOT NULL DEFAULT '全',
+  料头 TEXT NOT NULL DEFAULT '',
+  发时 TEXT NOT NULL,
+  抽时 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 邻串日志 (
+  日志号 TEXT PRIMARY KEY,
+  键 TEXT NOT NULL,
+  域号 TEXT NOT NULL DEFAULT '',
+  桥号 TEXT NOT NULL DEFAULT '',
+  料头 TEXT NOT NULL DEFAULT '',
+  事件 TEXT NOT NULL,
+  错码 TEXT NOT NULL DEFAULT '',
+  详情 TEXT NOT NULL DEFAULT '',
+  记时 TEXT NOT NULL
+);
 """
     )
+    # 旧库补列（幂等）：挂缆单侧持照 / 域前缀行前缀 / 料头 / 灯；桥盘台域列持照
+    for 表, 列, 定义 in (
+        ("桥盘台", "护照号", "TEXT NOT NULL DEFAULT ''"),
+        ("挂缆单", "护照号", "TEXT NOT NULL DEFAULT ''"),
+        ("挂缆单", "域前缀", "TEXT NOT NULL DEFAULT ''"),
+        ("挂缆单", "料头", "TEXT NOT NULL DEFAULT ''"),
+        ("挂缆单", "灯", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        已有 = {r["name"] for r in c.execute(f"PRAGMA table_info({表})").fetchall()}
+        if 列 not in 已有:
+            c.execute(f"ALTER TABLE {表} ADD COLUMN {列} {定义}")
+    # 活口唯一：同一口名至多一条未卸缆，对撞并发败方落 IntegrityError
+    c.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_挂缆单_活口 "
+        "ON 挂缆单(口名) WHERE 态!='卸'"
+    )
+    c.commit()
 
 
 def 演示清台(c) -> dict:
@@ -240,10 +280,34 @@ def 通断一试(c, 源口: str = "", 目标口: str = "") -> dict:
 
 def 桥纽核(c) -> dict:
     问题 = []
+    核回 = []
+    桥核回 = []
+    有护照表 = c.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='域护照'"
+    ).fetchone() is not None
+
+    def 列名(行, 名, 默认=""):
+        return 行[名] if 名 in 行.keys() else 默认
+
     for 对 in c.execute("SELECT * FROM 对端口 WHERE 态='活'").fetchall():
         for 域 in (对["甲域"], 对["乙域"]):
             if not c.execute("SELECT 1 FROM 网域袋 WHERE 域号=?", (域,)).fetchone():
                 问题.append(f"对{对['对号']}缺域{域}")
+    for 桥 in c.execute("SELECT * FROM 桥盘台").fetchall():
+        桥照号 = (列名(桥, "护照号") or "").strip()
+        桥照域 = ""
+        桥照态 = ""
+        if 桥照号 and 有护照表:
+            照 = c.execute("SELECT * FROM 域护照 WHERE 护照号=?", (桥照号,)).fetchone()
+            if 照:
+                桥照域, 桥照态 = 照["域号"], 照["态"]
+                if 照["态"] == "发" and 照["程段"] == "全" and 照["域号"] != 桥["所属域"]:
+                    问题.append(f"桥{桥['桥号']}域列护照域{照['域号']}与桥属域{桥['所属域']}不一致")
+        桥核回.append({
+            "桥号": 桥["桥号"], "域号": 桥["所属域"],
+            "护照有无": bool(桥照号), "护照号": 桥照号,
+            "护照域号": 桥照域, "护照态": 桥照态,
+        })
     for 缆 in c.execute("SELECT * FROM 挂缆单 WHERE 态!='卸'").fetchall():
         桥 = c.execute("SELECT * FROM 桥盘台 WHERE 桥号=?", (缆["桥号"],)).fetchone()
         if not 桥:
@@ -256,8 +320,41 @@ def 桥纽核(c) -> dict:
         ).fetchone()
         if not 对:
             问题.append(f"缆{缆['缆号']}口不在活对")
+        缆照号 = (列名(缆, "护照号") or "").strip()
+        桥照号 = (列名(桥, "护照号") or "").strip() if 桥 else ""
+        前缀 = 列名(缆, "域前缀") or 缆["域号"]
+        灯 = 列名(缆, "灯")
+        料头 = 列名(缆, "料头")
+        双写 = bool(缆照号 and 桥照号)
+        核回.append({
+            "缆号": 缆["缆号"], "域号": 缆["域号"], "桥号": 缆["桥号"],
+            "挂缆域前缀": 前缀, "口名": 缆["口名"],
+            "护照有无": bool(缆照号 or 桥照号),
+            "护照号": 缆照号 or 桥照号,
+            "持道": "单" if 缆照号 else ("列" if 桥照号 else ""),
+            "单与列双写": 双写, "灯": 灯,
+        })
+        # 新邻域挂缆链（绿灯/带料头）才适用域护照与前缀硬核；旧主链行保持原核对口径
+        if 灯 == "绿" or 料头:
+            if 双写:
+                问题.append(f"缆{缆['缆号']}挂缆单侧与桥盘台域列双写域护照")
+            if not (缆照号 or 桥照号):
+                问题.append(f"缆{缆['缆号']}本域挂绿灯却域护照空")
+            elif 有护照表:
+                照号 = 缆照号 or 桥照号
+                照 = c.execute("SELECT * FROM 域护照 WHERE 护照号=?", (照号,)).fetchone()
+                if not 照 or 照["态"] != "发" or 照["程段"] != "全":
+                    问题.append(f"缆{缆['缆号']}域护照不可核回")
+                elif 照["域号"] != 缆["域号"] or 照["桥号"] != 缆["桥号"]:
+                    问题.append(f"缆{缆['缆号']}域护照三元组核不回")
+            if 前缀 != 缆["域号"]:
+                问题.append(f"缆{缆['缆号']}挂缆域前缀{前缀}与域号{缆['域号']}不一致")
+            if 缆["域号"] != 前缀:
+                问题.append(f"缆{缆['缆号']}行前缀写成邻域号")
     return {
         "核对位": "通过" if not 问题 else "漂移",
         "问题": 问题,
+        "核回": 核回,
+        "桥核回": 桥核回,
         "总览": 总览(c),
     }

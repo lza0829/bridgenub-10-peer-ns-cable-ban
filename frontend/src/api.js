@@ -2,8 +2,19 @@ const 基 = "/api";
 
 export async function 取(path) {
   const r = await fetch(基 + path);
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
+  const t = await r.text();
+  let data;
+  try {
+    data = t ? JSON.parse(t) : {};
+  } catch {
+    data = { raw: t };
+  }
+  if (!r.ok) {
+    const 详情 = data && (data.消息 || data.detail);
+    const 码 = data && data.错码 ? `［${data.错码}］` : "";
+    throw new Error(码 + (详情 || t || r.statusText));
+  }
+  return data;
 }
 
 export async function 发(path, body = {}) {
@@ -19,6 +30,10 @@ export async function 发(path, body = {}) {
   } catch {
     data = { raw: t };
   }
-  if (!r.ok) throw new Error(data.detail || t || r.statusText);
+  if (!r.ok) {
+    const 详情 = data && (data.消息 || data.detail);
+    const 码 = data && data.错码 ? `［${data.错码}］` : "";
+    throw new Error(码 + (详情 || t || r.statusText));
+  }
   return data;
 }

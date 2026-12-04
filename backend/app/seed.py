@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 邻域挂缆禁串
 
 空桩说明 = {
     "对端半截回滚": "空桩待实装",
@@ -39,5 +39,7 @@ def 初始化库() -> None:
             桥纽栈.演示清台(c)
         else:
             c.commit()
+        # 邻域挂缆禁串：幂等预置写死料头 FOREIGN-BR 与本域可挂桥 LOCAL-BR、两个料袋
+        邻域挂缆禁串.预置场(c)
     finally:
         c.close()
